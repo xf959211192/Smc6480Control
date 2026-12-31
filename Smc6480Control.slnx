@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/Smc6480.Core/Smc6480.Core.csproj" />
+  <Project Path="src/Smc6480.App/Smc6480.App.csproj" />
+  <Project Path="tests/Smc6480.SelfTests/Smc6480.SelfTests.csproj" />
+</Solution>

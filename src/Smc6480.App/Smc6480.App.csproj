@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <PlatformTarget>x86</PlatformTarget>
+    <AssemblyName>Smc6480Control</AssemblyName>
+    <RootNamespace>Smc6480.App</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Smc6480.Core/Smc6480.Core.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <SmcNativeDll Condition="'$(SmcNativeDll)' == ''">$(MSBuildProjectDirectory)/../../vendor/smc6x.dll</SmcNativeDll>
+  </PropertyGroup>
+
+  <!-- Hardware support is optional; obtain the 32-bit library from the vendor. -->
+  <ItemGroup Condition="Exists('$(SmcNativeDll)')">
+    <None Include="$(SmcNativeDll)" Link="smc6x.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

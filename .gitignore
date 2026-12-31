@@ -1,0 +1,18 @@
+# Build output
+**/bin/
+**/obj/
+output/
+.vs/
+*.user
+*.suo
+# Vendor and machine-specific files
+vendor/
+*.dll
+*.exe
+*.zip
+*.log
+settings.json
+.env
+.env.*
+.serena/
+.tmp*
