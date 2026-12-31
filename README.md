@@ -59,7 +59,7 @@ dotnet build "Smc6480Control.slnx" -c Release
 dotnet run --project "tests/Smc6480.SelfTests/Smc6480.SelfTests.csproj" -c Release
 ```
 
-主程序固定编译为 x86。仿真模式无需厂商 DLL。真机模式需要从雷赛的正规渠道取得兼容控制器固件的 32 位 `smc6x.dll`，放到仓库根目录 `vendor/smc6x.dll`（构建时自动复制），或放到 EXE 同目录。此仓库不包含厂商 SDK 或 DLL；也不包含本地配置、日志或旧构建产物。
+主程序固定编译为 x86。仿真模式无需厂商 DLL。真机模式需要从雷赛的正规渠道取得兼容控制器固件的 32 位 `smc6x.dll`，放到仓库根目录 `vendor/smc6x.dll`（构建时自动复制），或放到 EXE 同目录。仓库已附带经项目所有者确认可分发的原始 x86 DLL（`vendor/smc6x.dll`），构建时自动复制；其他厂商 SDK 资料、本地配置、日志和旧构建产物不上传。详见 [厂商 DLL 说明](vendor/NOTICE.md)。直接使用英文运行包请到 [Releases](https://github.com/xf959211192/Smc6480Control/releases)。
 
 程序入口：
 
@@ -112,7 +112,7 @@ dotnet run --project "tests/Smc6480.SelfTests/Smc6480.SelfTests.csproj" -c Relea
 
 Application entry point: `src/Smc6480.App/bin/Release/net8.0-windows/Smc6480Control.exe`.
 
-The application targets x86 to match the controller's 32-bit native library. Simulation does not require the vendor library. For hardware use, obtain a compatible 32-bit `smc6x.dll` from Leadshine through an authorized channel. Place it in `vendor/smc6x.dll` before building, or beside the executable. The DLL and vendor SDK are deliberately excluded from this repository. Local settings, logs and old build outputs are excluded too.
+The application targets x86 to match the controller's 32-bit native library. Simulation does not require the vendor library. For hardware use, obtain a compatible 32-bit `smc6x.dll` from Leadshine through an authorized channel. Place it in `vendor/smc6x.dll` before building, or beside the executable. The original x86 DLL is bundled in `vendor/smc6x.dll` with the owner's confirmation of redistribution rights. See [vendor notice](vendor/NOTICE.md). Other vendor SDK files, personal settings, logs and older build output are excluded. A ready-to-run English ZIP is available from [Releases](https://github.com/xf959211192/Smc6480Control/releases).
 
 ### Hardware safety and limitations
 

@@ -6,8 +6,10 @@ output/
 *.user
 *.suo
 # Vendor and machine-specific files
-vendor/
+vendor/*
 *.dll
+!vendor/smc6x.dll
+!vendor/NOTICE.md
 *.exe
 *.zip
 *.log
