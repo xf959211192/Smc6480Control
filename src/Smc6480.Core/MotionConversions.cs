@@ -7,7 +7,7 @@ public static class MotionConversions
     {
         if (pulsesPerRevolution == 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(pulsesPerRevolution), "每圈脉冲数必须大于0。");
+            throw new ArgumentOutOfRangeException(nameof(pulsesPerRevolution), "Pulses per revolution must be greater than zero.");
         }
 
         return pulseFrequency * 60m / pulsesPerRevolution;
@@ -17,12 +17,12 @@ public static class MotionConversions
     {
         if (rpm <= 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(rpm), "转速必须大于0。");
+            throw new ArgumentOutOfRangeException(nameof(rpm), "RPM must be greater than zero.");
         }
 
         if (pulsesPerRevolution == 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(pulsesPerRevolution), "每圈脉冲数必须大于0。");
+            throw new ArgumentOutOfRangeException(nameof(pulsesPerRevolution), "Pulses per revolution must be greater than zero.");
         }
 
         var calculated = decimal.Round(

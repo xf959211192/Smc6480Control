@@ -4,8 +4,8 @@ using Smc6480.Core;
 namespace Smc6480.App;
 
 /// <summary>
-/// 编织机三轴连续旋转控制界面。
-/// 轴控制只提供速度、正转、反转和停止，不读取或判断位置。
+/// 编织机三Axis连续旋转控制界面。
+/// Axis control只提供速度、Forward、Reverse和Stop，不读取或判断位置。
 /// </summary>
 public sealed class MainForm : Form
 {
@@ -17,46 +17,46 @@ public sealed class MainForm : Form
     private readonly SemaphoreSlim _allAxesOperationGate = new(1, 1);
 
     private readonly ComboBox _modeBox = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 110 };
-    private readonly TextBox _ipBox = new() { Width = 145, PlaceholderText = "填写控制器实际IP" };
-    private readonly Button _connectButton = new() { Text = "连接", Width = 85, Height = 30 };
-    private readonly Button _saveButton = new() { Text = "保存配置", Width = 90, Height = 30 };
+    private readonly TextBox _ipBox = new() { Width = 145, PlaceholderText = "Controller IP" };
+    private readonly Button _connectButton = new() { Text = "Connect", Width = 85, Height = 30 };
+    private readonly Button _saveButton = new() { Text = "Save settings", Width = 110, Height = 30 };
     private readonly Button _emergencyButton = new()
     {
-        Text = "软件急停（不替代硬件急停）",
-        Width = 210,
+        Text = "Software E-stop (not safety-rated)",
+        Width = 248,
         Height = 36,
         BackColor = Color.Firebrick,
         ForeColor = Color.White,
-        Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Bold),
+        Font = new Font("Segoe UI", 9F, FontStyle.Bold),
     };
-    private readonly Label _connectionLabel = new() { AutoSize = true, Text = "连接：未连接" };
-    private readonly Label _identityLabel = new() { AutoSize = true, Text = "设备：--" };
-    private readonly Label _stateLabel = new() { AutoSize = true, Text = "状态：--" };
-    private readonly Label _emergencyLabel = new() { AutoSize = true, Text = "急停输入：--" };
+    private readonly Label _connectionLabel = new() { AutoSize = true, Text = "Connection: disconnected" };
+    private readonly Label _identityLabel = new() { AutoSize = true, Text = "Device: --" };
+    private readonly Label _stateLabel = new() { AutoSize = true, Text = "State: --" };
+    private readonly Label _emergencyLabel = new() { AutoSize = true, Text = "E-stop input: --" };
 
     private readonly NumericUpDown[] _axisSpeedBoxes = Enumerable.Range(0, WorkingAxisCount)
         .Select(_ => CreateRpmNumber())
         .ToArray();
     private readonly RadioButton[] _axisForwardOptions = Enumerable.Range(0, WorkingAxisCount)
-        .Select(_ => new RadioButton { Text = "正转", AutoSize = true, Checked = true })
+        .Select(_ => new RadioButton { Text = "Forward", AutoSize = true, Checked = true })
         .ToArray();
     private readonly RadioButton[] _axisReverseOptions = Enumerable.Range(0, WorkingAxisCount)
-        .Select(_ => new RadioButton { Text = "反转", AutoSize = true })
+        .Select(_ => new RadioButton { Text = "Reverse", AutoSize = true })
         .ToArray();
     private readonly Button[] _axisStartButtons = Enumerable.Range(0, WorkingAxisCount)
-        .Select(_ => new Button { Text = "启动", Width = 90, Height = 34 })
+        .Select(_ => new Button { Text = "Start", Width = 90, Height = 34 })
         .ToArray();
     private readonly Button[] _axisStopButtons = Enumerable.Range(0, WorkingAxisCount)
-        .Select(_ => new Button { Text = "停止", Width = 90, Height = 34 })
+        .Select(_ => new Button { Text = "Stop", Width = 90, Height = 34 })
         .ToArray();
     private readonly CheckBox[] _axisGroupEnabledOptions = Enumerable.Range(0, WorkingAxisCount)
-        .Select(_ => new CheckBox { Text = "启用", AutoSize = true, Checked = true })
+        .Select(_ => new CheckBox { Text = "Enabled", AutoSize = true, Checked = true })
         .ToArray();
     private readonly Label[] _axisStatusLabels = Enumerable.Range(0, WorkingAxisCount)
         .Select(_ => new Label
         {
             AutoSize = true,
-            Text = "未连接",
+            Text = "Disconnected",
             ForeColor = Color.Gray,
             Margin = new Padding(8, 9, 3, 3),
         })
@@ -64,51 +64,51 @@ public sealed class MainForm : Form
     private readonly bool?[] _axisDirections = new bool?[WorkingAxisCount];
     private readonly Button _startAllAxesButton = new()
     {
-        Text = "全部启动",
+        Text = "Start all",
         Width = 125,
         Height = 36,
         BackColor = Color.SeaGreen,
         ForeColor = Color.White,
-        Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Bold),
+        Font = new Font("Segoe UI", 9F, FontStyle.Bold),
     };
     private readonly Button _stopAllAxesButton = new()
     {
-        Text = "全部停止",
+        Text = "Stop all",
         Width = 125,
         Height = 36,
         BackColor = Color.DarkOrange,
         ForeColor = Color.White,
-        Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Bold),
+        Font = new Font("Segoe UI", 9F, FontStyle.Bold),
     };
 
-    private readonly ComboBox _debugAxisBox = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 170 };
+    private readonly ComboBox _debugAxisBox = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 215 };
     private readonly NumericUpDown _debugPulseBox = CreateNumber(1, int.MaxValue, 1, 0);
     private readonly NumericUpDown _debugSpeedBox = CreateRpmNumber();
     private readonly NumericUpDown _debugPulsesPerRevolutionBox = CreateNumber(1, 10_000_000, 25_000, 0);
     private readonly NumericUpDown _debugAccelerationBox = CreateNumber(1, 100_000_000, 100_000, 0);
     private readonly NumericUpDown _debugDecelerationBox = CreateNumber(1, 100_000_000, 100_000, 0);
     private readonly NumericUpDown _debugSecondsBox = CreateNumber(0.1m, 86_400, 1, 1);
-    private readonly Button _pulseForwardButton = new() { Text = "正向指定脉冲", Width = 125, Height = 34 };
-    private readonly Button _pulseReverseButton = new() { Text = "反向指定脉冲", Width = 125, Height = 34 };
-    private readonly Button _onePulseForwardButton = new() { Text = "正向 1 脉冲", Width = 115, Height = 34 };
-    private readonly Button _onePulseReverseButton = new() { Text = "反向 1 脉冲", Width = 115, Height = 34 };
-    private readonly Button _timedForwardButton = new() { Text = "正转指定秒数", Width = 125, Height = 34 };
-    private readonly Button _timedReverseButton = new() { Text = "反转指定秒数", Width = 125, Height = 34 };
+    private readonly Button _pulseForwardButton = new() { Text = "Pulse forward", Width = 125, Height = 34 };
+    private readonly Button _pulseReverseButton = new() { Text = "Pulse reverse", Width = 125, Height = 34 };
+    private readonly Button _onePulseForwardButton = new() { Text = "+1 pulse", Width = 115, Height = 34 };
+    private readonly Button _onePulseReverseButton = new() { Text = "-1 pulse", Width = 115, Height = 34 };
+    private readonly Button _timedForwardButton = new() { Text = "Timed forward", Width = 125, Height = 34 };
+    private readonly Button _timedReverseButton = new() { Text = "Timed reverse", Width = 125, Height = 34 };
     private readonly Button _debugStopButton = new()
     {
-        Text = "停止调试轴",
+        Text = "Stop test axis",
         Width = 125,
         Height = 34,
         BackColor = Color.OrangeRed,
         ForeColor = Color.White,
     };
-    private readonly Label _debugStatusLabel = new() { AutoSize = true, Text = "调试状态：未连接" };
+    private readonly Label _debugStatusLabel = new() { AutoSize = true, Text = "Test status: disconnected" };
     private readonly Label _debugPulsePositionLabel = new()
     {
         AutoSize = true,
-        Text = "控制器脉冲计数器：--",
+        Text = "Pulse counter: --",
         ForeColor = Color.DarkBlue,
-        Font = new Font("Microsoft YaHei UI", 12F, FontStyle.Bold),
+        Font = new Font("Segoe UI", 12F, FontStyle.Bold),
     };
 
     private readonly RichTextBox _logBox = new()
@@ -118,7 +118,7 @@ public sealed class MainForm : Form
         BackColor = Color.White,
         Font = new Font("Consolas", 9F),
     };
-    private readonly ToolStripStatusLabel _statusText = new() { Text = "就绪" };
+    private readonly ToolStripStatusLabel _statusText = new() { Text = "Ready" };
 
     private ApplicationSettings _settings;
     private IMotionController? _controller;
@@ -139,10 +139,10 @@ public sealed class MainForm : Form
         _settings = _settingsStore.Load();
         _logger = new FileLogger(_settingsStore.SettingsDirectory);
 
-        Text = "编织机三轴连续运行控制";
+        Text = "SMC6480 | Three-axis braiding machine control";
         StartPosition = FormStartPosition.CenterScreen;
-        MinimumSize = new Size(1000, 680);
-        Size = new Size(1220, 780);
+        MinimumSize = new Size(1120, 720);
+        Size = new Size(1280, 800);
         AutoScaleMode = AutoScaleMode.Dpi;
 
         BuildLayout();
@@ -153,7 +153,7 @@ public sealed class MainForm : Form
 
         _pollTimer.Interval = _settings.PollIntervalMilliseconds;
         _pollTimer.Tick += PollTimerOnTick;
-        LogInfo("软件启动。真机动作默认允许，但连接不会自动启动任何轴。");
+        LogInfo("Application started. Hardware movement may be enabled after connection; connecting does not start any axis.");
     }
 
     private void BuildLayout()
@@ -177,10 +177,10 @@ public sealed class MainForm : Form
             WrapContents = false,
             AutoScroll = true,
         };
-        _modeBox.Items.AddRange(["仿真模式", "真机模式"]);
+        _modeBox.Items.AddRange(["Simulation", "Hardware"]);
         connectionBar.Controls.AddRange([
-            CreateInlineLabel("运行模式"), _modeBox,
-            CreateInlineLabel("控制器IP"), _ipBox,
+            CreateInlineLabel("Mode"), _modeBox,
+            CreateInlineLabel("Controller IP"), _ipBox,
             _connectButton, _saveButton, _emergencyButton,
         ]);
 
@@ -217,7 +217,7 @@ public sealed class MainForm : Form
 
     private TabPage CreateAxisPage()
     {
-        var page = new TabPage("轴控制");
+        var page = new TabPage("Axis control");
         var layout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -236,8 +236,8 @@ public sealed class MainForm : Form
             Padding = new Padding(8),
             ForeColor = Color.DarkBlue,
             Text =
-                "三轴均按无限连续旋转控制：每轴勾选正转或反转、设置速度后点击启动，轴会持续运行，" +
-                "点击对应停止按钮后减速停止。软件不使用位置、回原点、软限位、相对定位或绝对定位。",
+                "All three axes use continuous rotation. Select a direction, set speed, and start the axis. " +
+                "Use its Stop button to decelerate. No position feedback, homing, or software travel limits are used for continuous operation.",
         };
 
         var allAxesBar = new FlowLayoutPanel
@@ -252,7 +252,7 @@ public sealed class MainForm : Form
         allAxesBar.Controls.Add(new Label
         {
             AutoSize = true,
-            Text = "仅启动已勾选“参与全部启动”的轴，并采用各自的方向和速度",
+            Text = "Start all uses only enabled axes, each with its own direction and speed.",
             ForeColor = Color.DarkGreen,
             Margin = new Padding(10, 10, 3, 3),
         });
@@ -274,13 +274,13 @@ public sealed class MainForm : Form
         axisTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 12));
         axisTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 14));
 
-        AddAxisHeader(axisTable, 0, "轴");
-        AddAxisHeader(axisTable, 1, "速度（RPM）");
-        AddAxisHeader(axisTable, 2, "运行方向（单选）");
-        AddAxisHeader(axisTable, 3, "启动");
-        AddAxisHeader(axisTable, 4, "停止");
-        AddAxisHeader(axisTable, 5, "参与全部启动");
-        AddAxisHeader(axisTable, 6, "运行状态");
+        AddAxisHeader(axisTable, 0, "Axis");
+        AddAxisHeader(axisTable, 1, "Speed (RPM)");
+        AddAxisHeader(axisTable, 2, "Direction");
+        AddAxisHeader(axisTable, 3, "Start");
+        AddAxisHeader(axisTable, 4, "Stop");
+        AddAxisHeader(axisTable, 5, "Group start");
+        AddAxisHeader(axisTable, 6, "Status");
 
         for (byte axis = 0; axis < WorkingAxisCount; axis++)
         {
@@ -288,7 +288,7 @@ public sealed class MainForm : Form
             var nameLabel = new Label
             {
                 AutoSize = true,
-                Text = $"{axis}轴 · {settings.Name}",
+                Text = $"Axis {axis} · {settings.Name}",
                 Margin = new Padding(8, 10, 3, 3),
             };
             var directionPanel = new FlowLayoutPanel
@@ -323,14 +323,14 @@ public sealed class MainForm : Form
         {
             AutoSize = true,
             Text = text,
-            Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Bold),
+            Font = new Font("Segoe UI", 9F, FontStyle.Bold),
             Margin = new Padding(8, 7, 3, 3),
         }, column, 0);
     }
 
     private TabPage CreateDebugPage()
     {
-        var page = new TabPage("调试");
+        var page = new TabPage("Diagnostics");
         var layout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -350,10 +350,10 @@ public sealed class MainForm : Form
             AutoSize = false,
             ForeColor = Color.DarkBlue,
             Padding = new Padding(8),
-            Text = "连接后自动列出可用工作轴。这里按相对脉冲或时间调试，不读取、不显示、也不设置位置；最小可移动1脉冲。",
+            Text = "Available axes appear after connection. Test by relative pulses or time; the minimum move is one pulse. No absolute positioning.",
         };
 
-        var parameterGroup = new GroupBox { Text = "调试参数", Dock = DockStyle.Fill };
+        var parameterGroup = new GroupBox { Text = "Test parameters", Dock = DockStyle.Fill };
         var parameterFlow = new FlowLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -362,27 +362,27 @@ public sealed class MainForm : Form
             WrapContents = true,
         };
         parameterFlow.Controls.AddRange([
-            CreateInlineLabel("选择轴"), _debugAxisBox,
-            CreateInlineLabel("速度（RPM）"), _debugSpeedBox,
-            CreateInlineLabel("每圈脉冲数"), _debugPulsesPerRevolutionBox,
-            CreateInlineLabel("加速度（脉冲/秒²）"), _debugAccelerationBox,
-            CreateInlineLabel("减速度（脉冲/秒²）"), _debugDecelerationBox,
+            CreateInlineLabel("Axis"), _debugAxisBox,
+            CreateInlineLabel("Speed (RPM)"), _debugSpeedBox,
+            CreateInlineLabel("Pulses/rev"), _debugPulsesPerRevolutionBox,
+            CreateInlineLabel("Accel. (pulse/s²)"), _debugAccelerationBox,
+            CreateInlineLabel("Decel. (pulse/s²)"), _debugDecelerationBox,
         ]);
         parameterGroup.Controls.Add(parameterFlow);
 
-        var pulseGroup = new GroupBox { Text = "按脉冲移动（相对运动）", Dock = DockStyle.Fill };
+        var pulseGroup = new GroupBox { Text = "Relative pulse movement", Dock = DockStyle.Fill };
         var pulseFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(8), WrapContents = true };
         pulseFlow.Controls.AddRange([
-            CreateInlineLabel("脉冲数"), _debugPulseBox,
+            CreateInlineLabel("Pulse count"), _debugPulseBox,
             _pulseForwardButton, _pulseReverseButton,
             _onePulseForwardButton, _onePulseReverseButton,
         ]);
         pulseGroup.Controls.Add(pulseFlow);
 
-        var timedGroup = new GroupBox { Text = "定时定速连续运行", Dock = DockStyle.Fill };
+        var timedGroup = new GroupBox { Text = "Timed continuous rotation", Dock = DockStyle.Fill };
         var timedFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(8), WrapContents = true };
         timedFlow.Controls.AddRange([
-            CreateInlineLabel("运行秒数"), _debugSecondsBox,
+            CreateInlineLabel("Duration (s)"), _debugSecondsBox,
             _timedForwardButton, _timedReverseButton, _debugStopButton,
         ]);
         timedGroup.Controls.Add(timedFlow);
@@ -402,7 +402,7 @@ public sealed class MainForm : Form
 
     private TabPage CreateLogPage()
     {
-        var page = new TabPage("运行日志");
+        var page = new TabPage("Log");
         page.Controls.Add(_logBox);
         return page;
     }
@@ -476,7 +476,7 @@ public sealed class MainForm : Form
         _debugAxisBox.Items.Clear();
         foreach (var axis in _settings.Axes)
         {
-            _debugAxisBox.Items.Add($"{axis.Axis}轴 · {axis.Name}");
+            _debugAxisBox.Items.Add($"Axis {axis.Axis} · {axis.Name}");
         }
 
         if (_debugAxisBox.Items.Count > 0)
@@ -493,7 +493,7 @@ public sealed class MainForm : Form
         _debugAxisBox.Items.Clear();
         for (var axis = 0; axis < availableCount; axis++)
         {
-            _debugAxisBox.Items.Add($"{axis}轴 · {_settings.Axes[axis].Name}");
+            _debugAxisBox.Items.Add($"Axis {axis} · {_settings.Axes[axis].Name}");
         }
 
         if (_debugAxisBox.Items.Count > 0)
@@ -511,16 +511,25 @@ public sealed class MainForm : Form
         }
 
         var simulation = _modeBox.SelectedIndex == 0;
+        // The public package deliberately excludes the vendor's proprietary library.
+        if (!simulation && !File.Exists(Path.Combine(AppContext.BaseDirectory, "smc6x.dll")))
+        {
+            MessageBox.Show(this,
+                "Hardware mode requires the matching 32-bit smc6x.dll from Leadshine. Place it next to Smc6480Control.exe, then try again. Simulation works without this library.",
+                "Hardware library missing", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
         if (!simulation && !_realConnectionWarningAccepted)
         {
             var result = MessageBox.Show(
                 this,
-                "连接真机前请确认：\n\n" +
-                "1. 已备份控制器原程序和参数；\n" +
-                "2. 驱动器当前禁止使能或机构已经脱载；\n" +
-                "3. 硬件急停可以正常工作。\n\n" +
-                "连接本身只读取状态，不会自动启动轴。是否继续？",
-                "真机连接确认",
+                "Before connecting hardware, confirm:\n\n" +
+                "1. Controller programs and parameters are backed up;\n" +
+                "2. Drives are disabled or mechanisms are unloaded;\n" +
+                "3. The hardware emergency stop works.\n\n" +
+                "Connecting only reads status and does not start any axis. Continue?",
+                "Confirm hardware connection",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Warning);
             if (result != DialogResult.Yes)
@@ -537,9 +546,9 @@ public sealed class MainForm : Form
             _controller = simulation ? new SimulatedMotionController() : new Smc6480Controller();
             await _controller.ConnectAsync(simulation ? "simulation" : _ipBox.Text.Trim());
 
-            _connectionLabel.Text = simulation ? "连接：仿真已连接" : "连接：真机已连接";
+            _connectionLabel.Text = simulation ? "Connection: simulation" : "Connection: hardware";
             _connectionLabel.ForeColor = Color.DarkGreen;
-            _connectButton.Text = "断开";
+            _connectButton.Text = "Disconnect";
             _modeBox.Enabled = false;
             _ipBox.Enabled = false;
             RefreshDetectedDebugAxes();
@@ -547,11 +556,11 @@ public sealed class MainForm : Form
 
             var identity = _controller.Identity;
             _identityLabel.Text = identity is null
-                ? "设备：已连接"
-                : $"设备：{identity.AxisCount}轴，硬件0x{identity.HardwareId:X4}，软件0x{identity.SoftwareId:X4}";
+                ? "Device: connected"
+                : $"Device: {identity.AxisCount} axes, HW 0x{identity.HardwareId:X4}, SW 0x{identity.SoftwareId:X4}";
 
             _pollTimer.Start();
-            LogInfo(simulation ? "仿真控制器连接成功。" : $"真机连接成功：{_ipBox.Text.Trim()}");
+            LogInfo(simulation ? "Simulator connected." : $"Hardware connected: {_ipBox.Text.Trim()}");
             await PollOnceAsync();
         }
         catch (Exception exception)
@@ -562,7 +571,7 @@ public sealed class MainForm : Form
                 _controller = null;
             }
 
-            ShowError("连接失败", exception);
+            ShowError("Connection failed", exception);
         }
         finally
         {
@@ -581,8 +590,8 @@ public sealed class MainForm : Form
         {
             var result = MessageBox.Show(
                 this,
-                "检测到轴正在运行。断开连接前是否先停止？\n\n选择“否”将取消断开。",
-                "运动尚未停止",
+                "Axes are still moving. Stop them before disconnecting?\n\nSelect No to cancel disconnection.",
+                "Motion has not stopped",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Warning);
             if (result != DialogResult.Yes)
@@ -599,29 +608,29 @@ public sealed class MainForm : Form
         {
             await _controller.DisconnectAsync();
             await _controller.DisposeAsync();
-            LogInfo("控制器连接已断开。");
+            LogInfo("Controller disconnected.");
         }
         catch (Exception exception)
         {
-            ShowError("断开失败", exception);
+            ShowError("Disconnect failed", exception);
         }
         finally
         {
             _controller = null;
             _lastSnapshot = null;
             Array.Clear(_axisDirections);
-            _connectionLabel.Text = "连接：未连接";
+            _connectionLabel.Text = "Connection: disconnected";
             _connectionLabel.ForeColor = SystemColors.ControlText;
-            _identityLabel.Text = "设备：--";
-            _stateLabel.Text = "状态：--";
-            _emergencyLabel.Text = "急停输入：--";
-            _connectButton.Text = "连接";
+            _identityLabel.Text = "Device: --";
+            _stateLabel.Text = "State: --";
+            _emergencyLabel.Text = "E-stop input: --";
+            _connectButton.Text = "Connect";
             _modeBox.Enabled = true;
             _ipBox.Enabled = _modeBox.SelectedIndex == 1;
             UpdateMotionUi();
             UpdateAxisDisconnectedUi();
-            _debugStatusLabel.Text = "调试状态：未连接";
-            _debugPulsePositionLabel.Text = "控制器脉冲计数器：--";
+            _debugStatusLabel.Text = "Test status: disconnected";
+            _debugPulsePositionLabel.Text = "Pulse counter: --";
         }
 
         return true;
@@ -642,7 +651,7 @@ public sealed class MainForm : Form
             }
             catch (Exception exception)
             {
-                LogWarning($"停止{axis}轴时返回：{exception.Message}");
+                LogWarning($"Stopping axis {axis} returned: {exception.Message}");
             }
         }
     }
@@ -665,9 +674,9 @@ public sealed class MainForm : Form
         catch (Exception exception)
         {
             _pollTimer.Stop();
-            LogError($"状态轮询停止：{exception.Message}");
-            _statusText.Text = "状态读取失败，请检查连接后重新连接";
-            MessageBox.Show(this, exception.Message, "状态读取失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            LogError($"Status polling stopped: {exception.Message}");
+            _statusText.Text = "Status read failed. Check the connection and reconnect.";
+            MessageBox.Show(this, exception.Message, "Status read failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
         finally
         {
@@ -677,10 +686,10 @@ public sealed class MainForm : Form
 
     private void UpdateSnapshotUi(ControllerSnapshot snapshot)
     {
-        _stateLabel.Text = $"状态：{GetStateText(snapshot.State)}";
-        _emergencyLabel.Text = snapshot.EmergencyActive ? "急停输入：有效" : "急停输入：正常";
+        _stateLabel.Text = $"State: {GetStateText(snapshot.State)}";
+        _emergencyLabel.Text = snapshot.EmergencyActive ? "E-stop input: active" : "E-stop input: normal";
         _emergencyLabel.ForeColor = snapshot.EmergencyActive ? Color.Red : Color.DarkGreen;
-        _statusText.Text = $"最后刷新：{snapshot.Timestamp:HH:mm:ss.fff}";
+        _statusText.Text = $"Last refresh: {snapshot.Timestamp:HH:mm:ss.fff}";
 
         foreach (var axis in snapshot.Axes)
         {
@@ -691,8 +700,8 @@ public sealed class MainForm : Form
 
             var direction = _axisDirections[axis.Axis];
             var text = axis.IsMoving
-                ? direction is true ? "运行中（正转）" : direction is false ? "运行中（反转）" : "运行中"
-                : "已停止";
+                ? direction is true ? "Running (forward)" : direction is false ? "Running (reverse)" : "Running"
+                : "Stopped";
             _axisStatusLabels[axis.Axis].Text = text;
             _axisStatusLabels[axis.Axis].ForeColor = axis.IsMoving ? Color.DarkGreen : Color.DarkGray;
         }
@@ -706,15 +715,15 @@ public sealed class MainForm : Form
 
     private async Task StartAxisAsync(byte axis, bool positiveDirection)
     {
-        if (!CanExecuteMotion($"{axis}轴{(positiveDirection ? "正转" : "反转")}"))
+        if (!CanExecuteMotion($"Axis {axis} {(positiveDirection ? "forward" : "reverse")}"))
         {
             return;
         }
 
         var settings = GetAxisSettings(axis);
         var succeeded = await ExecuteMotionAsync(
-            $"{axis}轴{(positiveDirection ? "正转" : "反转")}启动，" +
-            $"速度={PulseFrequencyToRpm(settings):0.0000} RPM（{settings.Speed}脉冲/秒）",
+            $"Axis {axis} {(positiveDirection ? "forward" : "reverse")} started; " +
+            $"speed={PulseFrequencyToRpm(settings):0.0000} RPM ({settings.Speed} pulses/s)",
             async controller =>
             {
                 await controller.ConfigureAxisAsync(settings);
@@ -729,14 +738,14 @@ public sealed class MainForm : Form
 
     private async Task StartAllAxesAsync()
     {
-        if (!CanExecuteMotion("全部启动"))
+        if (!CanExecuteMotion("Start all"))
         {
             return;
         }
 
         if (_timedRunCancellation is not null)
         {
-            MessageBox.Show(this, "定时调试正在运行，请先停止调试轴。", "无法全部启动", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, "A timed test is running. Stop the test axis first.", "Cannot start all", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
@@ -752,7 +761,7 @@ public sealed class MainForm : Form
             .ToArray();
         if (enabledAxes.Length == 0)
         {
-            MessageBox.Show(this, "请至少勾选一个“参与全部启动”的轴。", "没有启用的轴", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, "Enable at least one axis for group start.", "No enabled axes", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
@@ -769,7 +778,7 @@ public sealed class MainForm : Form
         var startedAxes = new List<byte>(WorkingAxisCount);
         try
         {
-            // 先配置完所有已启用轴，再连续发送启动命令，尽量缩短各轴启动间隔。
+            // 先配置完所有已EnabledAxis，再连续发送Start命令，尽量缩短各AxisStart间隔。
             foreach (var plan in plans)
             {
                 await controller.ConfigureAxisAsync(plan.Settings);
@@ -784,9 +793,9 @@ public sealed class MainForm : Form
             }
 
             var summary = string.Join("；", plans.Select(plan =>
-                $"{plan.Axis}轴{(plan.PositiveDirection ? "正转" : "反转")}" +
-                $"速度={PulseFrequencyToRpm(plan.Settings):0.0000} RPM（{plan.Settings.Speed}脉冲/秒）"));
-            LogInfo($"全部启动：{summary}");
+                $"Axis {plan.Axis} {(plan.PositiveDirection ? "forward" : "reverse")} " +
+                $"speed={PulseFrequencyToRpm(plan.Settings):0.0000} RPM ({plan.Settings.Speed} pulses/s)"));
+            LogInfo($"Start all: {summary}");
             await PollOnceAsync();
         }
         catch (Exception exception)
@@ -799,14 +808,14 @@ public sealed class MainForm : Form
                 }
                 catch (Exception stopException)
                 {
-                    LogWarning($"全部启动回退时停止{axis}轴失败：{stopException.Message}");
+                    LogWarning($"Group-start rollback could not stop axis {axis}: {stopException.Message}");
                 }
 
                 _axisDirections[axis] = null;
                 UpdateAxisStatusFromCommand(axis, moving: false);
             }
 
-            ShowError("全部启动失败，已停止本次成功启动的轴", exception);
+            ShowError("Group start failed; axes started in this attempt were stopped", exception);
         }
         finally
         {
@@ -821,7 +830,7 @@ public sealed class MainForm : Form
         var controller = _controller;
         if (controller?.IsConnected != true)
         {
-            MessageBox.Show(this, "请先连接控制器。", "全部停止", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, "Connect to the controller first.", "Stop all", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
@@ -845,22 +854,22 @@ public sealed class MainForm : Form
                 }
                 catch (Exception exception)
                 {
-                    failures.Add($"{axis}轴：{exception.Message}");
-                    LogError($"全部停止时{axis}轴停止失败：{exception.Message}");
+                    failures.Add($"Axis {axis}: {exception.Message}");
+                    LogError($"Group stop failed for axis {axis}: {exception.Message}");
                 }
             }
 
             if (stoppedAxes.Count > 0)
             {
-                LogInfo($"全部停止完成：已向{string.Join("、", stoppedAxes.Select(axis => $"{axis}轴"))}发送减速停止命令。");
+                LogInfo($"Group stop: deceleration commands sent to {string.Join(", ", stoppedAxes.Select(axis => $"axis {axis}"))}.");
             }
 
             if (failures.Count > 0)
             {
                 MessageBox.Show(
                     this,
-                    "以下轴停止失败，请检查设备状态，必要时使用硬件急停：\n\n" + string.Join("\n", failures),
-                    "全部停止未完全成功",
+                    "The following axes failed to stop. Check equipment status and use the hardware emergency stop if needed:\n\n" + string.Join("\n", failures),
+                    "Group stop incomplete",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
             }
@@ -881,7 +890,7 @@ public sealed class MainForm : Form
         {
             if (!silent)
             {
-                MessageBox.Show(this, "请先连接控制器。", "尚未连接", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, "Connect to the controller first.", "Not connected", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
 
             return;
@@ -892,18 +901,18 @@ public sealed class MainForm : Form
             await _controller.StopAxisAsync(axis, immediate);
             _axisDirections[axis] = null;
             UpdateAxisStatusFromCommand(axis, moving: false);
-            LogInfo($"{axis}轴{(immediate ? "立即停止" : "停止")}");
+            LogInfo($"Axis {axis}: {(immediate ? "immediate stop" : "stop")}");
             await PollOnceAsync();
         }
         catch (Exception exception)
         {
             if (!silent)
             {
-                ShowError("停止轴失败", exception);
+                ShowError("Failed to stop axis", exception);
             }
             else
             {
-                LogWarning($"停止{axis}轴失败：{exception.Message}");
+                LogWarning($"Failed to stop axis {axis}: {exception.Message}");
             }
         }
     }
@@ -912,7 +921,7 @@ public sealed class MainForm : Form
     {
         if (_controller?.IsConnected != true)
         {
-            MessageBox.Show(this, "控制器尚未连接。硬件急停仍应保持可用。", "尚未连接", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, "Controller is not connected. The hardware emergency stop must remain available.", "Not connected", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
@@ -925,12 +934,12 @@ public sealed class MainForm : Form
                 UpdateAxisStatusFromCommand(axis, moving: false);
             }
 
-            LogWarning("已发送软件急停命令。该命令不能替代硬件急停。");
+            LogWarning("Software emergency-stop command sent. This does not replace the hardware emergency stop.");
             await PollOnceAsync();
         }
         catch (Exception exception)
         {
-            ShowError("软件急停命令失败，请使用硬件急停", exception);
+            ShowError("Software E-stop failed; use the hardware emergency stop", exception);
         }
     }
 
@@ -968,8 +977,8 @@ public sealed class MainForm : Form
             ? null
             : _lastSnapshot?.Axes.FirstOrDefault(item => item.Axis == axis.Value);
         _debugPulsePositionLabel.Text = snapshot is null
-            ? "控制器脉冲计数器：--"
-            : $"控制器脉冲计数器：{snapshot.PulsePosition:N0} 脉冲";
+            ? "Pulse counter: --"
+            : $"Pulse counter: {snapshot.PulsePosition:N0} pulses";
     }
 
     private void UpdateDebugAxisSettings()
@@ -1026,14 +1035,14 @@ public sealed class MainForm : Form
     private async Task MoveDebugPulsesAsync(bool positiveDirection, bool singlePulse)
     {
         var axis = GetSelectedDebugAxis();
-        if (axis is null || !CanExecuteMotion("按脉冲调试"))
+        if (axis is null || !CanExecuteMotion("Pulse test"))
         {
             return;
         }
 
         if (_timedRunCancellation is not null)
         {
-            MessageBox.Show(this, "定时运行尚未结束，请先停止调试轴。", "调试运行中", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, "The timed run is not finished. Stop the test axis first.", "Test in progress", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
@@ -1042,8 +1051,8 @@ public sealed class MainForm : Form
         var settings = GetDebugAxisSettings(axis.Value);
         _axisDirections[axis.Value] = positiveDirection;
         var succeeded = await ExecuteMotionAsync(
-            $"{axis}轴{(positiveDirection ? "正向" : "反向")}移动{magnitude}脉冲，" +
-            $"速度={PulseFrequencyToRpm(settings):0.0000} RPM（{settings.Speed}脉冲/秒）",
+            $"Axis {axis} {(positiveDirection ? "forward" : "reverse")} move of {magnitude} pulses; " +
+            $"speed={PulseFrequencyToRpm(settings):0.0000} RPM ({settings.Speed} pulses/s)",
             async controller =>
             {
                 await controller.ConfigureAxisAsync(settings);
@@ -1052,21 +1061,21 @@ public sealed class MainForm : Form
 
         if (succeeded)
         {
-            _debugStatusLabel.Text = $"调试状态：已向{axis}轴发送{pulses}脉冲";
+            _debugStatusLabel.Text = $"Test status: sent {pulses} pulses to axis {axis}";
         }
     }
 
     private async Task StartTimedRunAsync(bool positiveDirection)
     {
         var axis = GetSelectedDebugAxis();
-        if (axis is null || !CanExecuteMotion("定时定速调试"))
+        if (axis is null || !CanExecuteMotion("Timed test"))
         {
             return;
         }
 
         if (_timedRunCancellation is not null)
         {
-            MessageBox.Show(this, "已有定时运行任务，请先停止。", "调试运行中", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, "A timed run already exists. Stop it first.", "Test in progress", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
@@ -1081,9 +1090,9 @@ public sealed class MainForm : Form
         try
         {
             var started = await ExecuteMotionAsync(
-                $"{axis}轴{(positiveDirection ? "正转" : "反转")}定时启动，" +
-                $"速度={PulseFrequencyToRpm(settings):0.0000} RPM（{settings.Speed}脉冲/秒），" +
-                $"时间={duration.TotalSeconds:0.0}秒",
+                $"Axis {axis} timed {(positiveDirection ? "forward" : "reverse")} started; " +
+                $"speed={PulseFrequencyToRpm(settings):0.0000} RPM ({settings.Speed} pulses/s), " +
+                $"duration={duration.TotalSeconds:0.0} s",
                 async controller =>
                 {
                     await controller.ConfigureAxisAsync(settings);
@@ -1094,25 +1103,25 @@ public sealed class MainForm : Form
                 return;
             }
 
-            _debugStatusLabel.Text = $"调试状态：{axis}轴正在{(positiveDirection ? "正转" : "反转")}，预计{duration.TotalSeconds:0.0}秒后停止";
+            _debugStatusLabel.Text = $"Test status: axis {axis} running {(positiveDirection ? "forward" : "reverse")}; expected stop in {duration.TotalSeconds:0.0} s";
             await Task.Delay(duration, cancellation.Token);
             if (_controller?.IsConnected == true)
             {
                 await _controller.StopAxisAsync(axis.Value, immediate: false, CancellationToken.None);
                 _axisDirections[axis.Value] = null;
                 UpdateAxisStatusFromCommand(axis.Value, moving: false);
-                LogInfo($"{axis}轴定时运行完成并停止。");
-                _debugStatusLabel.Text = $"调试状态：{axis}轴定时运行完成";
+                LogInfo($"Axis {axis} timed run finished and stopped.");
+                _debugStatusLabel.Text = $"Test status: axis {axis} timed run completed";
                 await PollOnceAsync();
             }
         }
         catch (OperationCanceledException)
         {
-            _debugStatusLabel.Text = $"调试状态：{axis}轴定时运行已取消";
+            _debugStatusLabel.Text = $"Test status: axis {axis} timed run cancelled";
         }
         catch (Exception exception)
         {
-            ShowError($"{axis}轴定时运行失败", exception);
+            ShowError($"Axis {axis} timed run failed", exception);
         }
         finally
         {
@@ -1137,7 +1146,7 @@ public sealed class MainForm : Form
 
         CancelTimedRun();
         await StopAxisAsync(axis.Value, immediate: false, silent: false);
-        _debugStatusLabel.Text = $"调试状态：{axis}轴已停止";
+        _debugStatusLabel.Text = $"Test status: axis {axis} stopped";
         UpdateDebugUi();
     }
 
@@ -1168,13 +1177,13 @@ public sealed class MainForm : Form
     {
         if (_controller?.IsConnected != true)
         {
-            MessageBox.Show(this, "请先连接控制器。", operation, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, "Connect to the controller first.", operation, MessageBoxButtons.OK, MessageBoxIcon.Information);
             return false;
         }
 
         if (_lastSnapshot?.EmergencyActive == true)
         {
-            MessageBox.Show(this, "急停输入当前有效，禁止启动轴。", operation, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(this, "The emergency-stop input is active. Axis start is blocked.", operation, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
 
@@ -1250,7 +1259,7 @@ public sealed class MainForm : Form
         }
         catch (Exception exception)
         {
-            LogWarning($"自动保存轴速度、方向和启用状态失败：{exception.Message}");
+            LogWarning($"Failed to save axis speed, direction and enable state: {exception.Message}");
         }
     }
 
@@ -1270,10 +1279,10 @@ public sealed class MainForm : Form
         _settings.SimulationMode = _modeBox.SelectedIndex == 0;
         _settings.IpAddress = _ipBox.Text.Trim();
         _settingsStore.Save(_settings);
-        LogInfo($"配置已保存：{_settingsStore.SettingsPath}");
+        LogInfo($"Settings saved: {_settingsStore.SettingsPath}");
         if (showMessage)
         {
-            MessageBox.Show(this, "配置保存成功。仅保存到电脑，不会写入控制器FLASH。", "保存成功", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, "Settings saved on this computer only; nothing was written to controller FLASH.", "Settings saved", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }
 
@@ -1340,8 +1349,8 @@ public sealed class MainForm : Form
 
         var direction = _axisDirections[axis];
         _axisStatusLabels[axis].Text = moving
-            ? direction is true ? "运行中（正转）" : direction is false ? "运行中（反转）" : "运行中"
-            : "已停止";
+            ? direction is true ? "Running (forward)" : direction is false ? "Running (reverse)" : "Running"
+            : "Stopped";
         _axisStatusLabels[axis].ForeColor = moving ? Color.DarkGreen : Color.DarkGray;
     }
 
@@ -1350,7 +1359,7 @@ public sealed class MainForm : Form
         for (byte axis = 0; axis < WorkingAxisCount; axis++)
         {
             _axisDirections[axis] = null;
-            _axisStatusLabels[axis].Text = "未连接";
+            _axisStatusLabels[axis].Text = "Disconnected";
             _axisStatusLabels[axis].ForeColor = Color.Gray;
         }
 
@@ -1381,15 +1390,15 @@ public sealed class MainForm : Form
     private void ShowError(string title, Exception exception)
     {
         LogError($"{title}：{exception.Message}");
-        _statusText.Text = $"错误：{exception.Message}";
+        _statusText.Text = $"Error: {exception.Message}";
         MessageBox.Show(this, exception.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
     }
 
-    private void LogInfo(string message) => AppendLog(_logger.Write("信息", message), Color.Black);
+    private void LogInfo(string message) => AppendLog(_logger.Write("Info", message), Color.Black);
 
-    private void LogWarning(string message) => AppendLog(_logger.Write("警告", message), Color.DarkOrange);
+    private void LogWarning(string message) => AppendLog(_logger.Write("Warning", message), Color.DarkOrange);
 
-    private void LogError(string message) => AppendLog(_logger.Write("错误", message), Color.DarkRed);
+    private void LogError(string message) => AppendLog(_logger.Write("Error", message), Color.DarkRed);
 
     private void AppendLog(string line, Color color)
     {
@@ -1451,17 +1460,17 @@ public sealed class MainForm : Form
 
     private static string GetStateText(ControllerOperatingState state) => state switch
     {
-        ControllerOperatingState.Idle => "空闲",
-        ControllerOperatingState.ProgramRunning => "程序运行",
-        ControllerOperatingState.ManualMoving => "手动连续运行",
-        ControllerOperatingState.Paused => "暂停",
-        ControllerOperatingState.ProgramEditing => "程序编辑",
-        ControllerOperatingState.Setting => "参数设置",
-        ControllerOperatingState.Testing => "测试",
-        ControllerOperatingState.ProgramReview => "程序检查",
-        ControllerOperatingState.UsbOperation => "U盘操作",
-        ControllerOperatingState.Teaching => "示教",
-        ControllerOperatingState.CannotConnect => "无法连接",
-        _ => "未知",
+        ControllerOperatingState.Idle => "Idle",
+        ControllerOperatingState.ProgramRunning => "Program running",
+        ControllerOperatingState.ManualMoving => "Manual continuous run",
+        ControllerOperatingState.Paused => "Paused",
+        ControllerOperatingState.ProgramEditing => "Program editing",
+        ControllerOperatingState.Setting => "Settings",
+        ControllerOperatingState.Testing => "Testing",
+        ControllerOperatingState.ProgramReview => "Program review",
+        ControllerOperatingState.UsbOperation => "USB operation",
+        ControllerOperatingState.Teaching => "Teaching",
+        ControllerOperatingState.CannotConnect => "Cannot connect",
+        _ => "Unknown",
     };
 }

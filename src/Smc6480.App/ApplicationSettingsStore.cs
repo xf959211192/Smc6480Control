@@ -13,7 +13,7 @@ internal sealed class ApplicationSettingsStore
 
     public string SettingsDirectory { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Smc6480Control");
+        "Smc6480Control-English");
 
     public string SettingsPath => Path.Combine(SettingsDirectory, "settings.json");
 

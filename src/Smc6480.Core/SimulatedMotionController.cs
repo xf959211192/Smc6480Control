@@ -26,7 +26,7 @@ public sealed class SimulatedMotionController : IMotionController
         {
             if (IsConnected)
             {
-                throw new InvalidOperationException("仿真控制器已经连接。");
+                throw new InvalidOperationException("The simulator is already connected.");
             }
 
             IsConnected = true;
@@ -74,7 +74,7 @@ public sealed class SimulatedMotionController : IMotionController
             if (settings.UnitPulses == 0 || settings.Speed == 0 ||
                 settings.Acceleration == 0 || settings.Deceleration == 0)
             {
-                throw new ArgumentException("轴参数必须大于0。", nameof(settings));
+                throw new ArgumentException("Axis parameters must be greater than zero.", nameof(settings));
             }
 
             _axes[settings.Axis].Settings = settings.Clone();
@@ -95,7 +95,7 @@ public sealed class SimulatedMotionController : IMotionController
             ValidateAxis(axis);
             if (pulses == 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(pulses), "脉冲数不能为0。请至少输入1个脉冲。");
+                throw new ArgumentOutOfRangeException(nameof(pulses), "Pulse count cannot be zero. Enter at least one pulse.");
             }
 
             _axes[axis].MovePulses(pulses);
@@ -140,7 +140,7 @@ public sealed class SimulatedMotionController : IMotionController
             EnsureConnected();
             if (!File.Exists(localFilePath))
             {
-                throw new FileNotFoundException("没有找到待运行的程序文件。", localFilePath);
+                throw new FileNotFoundException("Program file not found.", localFilePath);
             }
 
             _programState = ControllerOperatingState.ProgramRunning;
@@ -152,7 +152,7 @@ public sealed class SimulatedMotionController : IMotionController
             EnsureConnected();
             if (_programState != ControllerOperatingState.ProgramRunning)
             {
-                throw new InvalidOperationException("当前没有正在运行的程序。");
+                throw new InvalidOperationException("No program is running.");
             }
 
             _programState = ControllerOperatingState.Paused;
@@ -164,7 +164,7 @@ public sealed class SimulatedMotionController : IMotionController
             EnsureConnected();
             if (_programState != ControllerOperatingState.Paused)
             {
-                throw new InvalidOperationException("当前程序不在暂停状态。");
+                throw new InvalidOperationException("The program is not paused.");
             }
 
             _programState = ControllerOperatingState.ProgramRunning;
@@ -198,7 +198,7 @@ public sealed class SimulatedMotionController : IMotionController
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (!IsConnected)
         {
-            throw new InvalidOperationException("仿真控制器尚未连接。");
+            throw new InvalidOperationException("The simulator is not connected.");
         }
     }
 
@@ -206,7 +206,7 @@ public sealed class SimulatedMotionController : IMotionController
     {
         if (axis >= WorkingAxisCount)
         {
-            throw new ArgumentOutOfRangeException(nameof(axis), "软件只开放0到2轴。");
+            throw new ArgumentOutOfRangeException(nameof(axis), "Only axes 0 through 2 are available.");
         }
     }
 

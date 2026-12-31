@@ -77,8 +77,8 @@ public sealed class ApplicationSettings
 
     public static List<AxisSettings> CreateDefaultAxes() =>
     [
-        new() { Axis = 0, Name = "包缠轴" },
-        new() { Axis = 1, Name = "送砂轴" },
-        new() { Axis = 2, Name = "卷砂轴" },
+        new() { Axis = 0, Name = "Wrapping" },
+        new() { Axis = 1, Name = "Feed" },
+        new() { Axis = 2, Name = "Take-up" },
     ];
 }

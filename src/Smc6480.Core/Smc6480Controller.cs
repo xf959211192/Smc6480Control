@@ -22,20 +22,20 @@ public sealed class Smc6480Controller : IMotionController
     {
         if (!IPAddress.TryParse(endpoint, out _))
         {
-            throw new ArgumentException("请输入控制器当前实际IP地址。", nameof(endpoint));
+            throw new ArgumentException("Enter the controller's actual IP address.", nameof(endpoint));
         }
 
         if (Environment.Is64BitProcess)
         {
             throw new PlatformNotSupportedException(
-                "smc6x.dll是32位组件，请将程序编译并运行在x86平台。");
+                "smc6x.dll is 32-bit. Run the x86 version of this application.");
         }
 
         await ExecuteExclusiveAsync(() =>
         {
             if (IsConnected)
             {
-                throw new InvalidOperationException("控制器已经连接。");
+                throw new InvalidOperationException("The controller is already connected.");
             }
 
             int result;
@@ -47,24 +47,24 @@ public sealed class Smc6480Controller : IMotionController
             catch (DllNotFoundException exception)
             {
                 throw new InvalidOperationException(
-                    "找不到smc6x.dll，请确认它与程序EXE位于同一目录。", exception);
+                    "Could not load smc6x.dll. Obtain the matching 32-bit Leadshine library and place it next to the EXE. If it is already there, check its native dependencies.", exception);
             }
             catch (BadImageFormatException exception)
             {
                 throw new InvalidOperationException(
-                    "smc6x.dll位数不匹配，请使用x86版本程序。", exception);
+                    "smc6x.dll architecture mismatch. Use a compatible 32-bit DLL and x86 application.", exception);
             }
 
-            EnsureSuccess(result, "连接控制器");
+            EnsureSuccess(result, "Connect controller");
             if (handle == IntPtr.Zero)
             {
-                throw new InvalidOperationException("控制器返回了空连接句柄。");
+                throw new InvalidOperationException("The controller returned an empty handle.");
             }
 
             _handle = handle;
             try
             {
-                EnsureSuccess(SmcNativeMethods.SMCSetTimeOut(_handle, 1000), "设置通信超时");
+                EnsureSuccess(SmcNativeMethods.SMCSetTimeOut(_handle, 1000), "Set communication timeout");
 
                 var reportedAxisCount = SmcNativeMethods.SMCGetAxises(_handle);
                 _axisCount = reportedAxisCount is >= 1 and <= 4 ? reportedAxisCount : (byte)4;
@@ -96,7 +96,7 @@ public sealed class Smc6480Controller : IMotionController
             var handle = _handle;
             _handle = IntPtr.Zero;
             Identity = null;
-            EnsureSuccess(SmcNativeMethods.SMCClose(handle), "断开控制器");
+            EnsureSuccess(SmcNativeMethods.SMCClose(handle), "Disconnect controller");
         }, cancellationToken);
     }
 
@@ -104,16 +104,16 @@ public sealed class Smc6480Controller : IMotionController
         ExecuteExclusiveAsync(() =>
         {
             var handle = RequireHandle();
-            EnsureSuccess(SmcNativeMethods.SMCGetState(handle, out var state), "读取控制器状态");
-            EnsureSuccess(SmcNativeMethods.SMCReadEMGState(handle, out var emergencyState), "读取急停状态");
-            EnsureSuccess(SmcNativeMethods.SMCReadInPort(handle, out var inputs), "读取输入口");
-            EnsureSuccess(SmcNativeMethods.SMCReadOutPort(handle, out var outputs), "读取输出口");
+            EnsureSuccess(SmcNativeMethods.SMCGetState(handle, out var state), "Read controller status");
+            EnsureSuccess(SmcNativeMethods.SMCReadEMGState(handle, out var emergencyState), "Read emergency-stop status");
+            EnsureSuccess(SmcNativeMethods.SMCReadInPort(handle, out var inputs), "Read input ports");
+            EnsureSuccess(SmcNativeMethods.SMCReadOutPort(handle, out var outputs), "Read output ports");
 
             var axes = new List<AxisSnapshot>(Math.Min(_axisCount, WorkingAxisCount));
             for (byte axis = 0; axis < Math.Min(_axisCount, WorkingAxisCount); axis++)
             {
-                EnsureSuccess(SmcNativeMethods.SMCCheckDown(handle, axis, out var stopped), $"读取{axis}轴运动状态");
-                EnsureSuccess(SmcNativeMethods.SMCGetPositionPulses(handle, axis, out var pulsePosition), $"读取{axis}轴脉冲计数器");
+                EnsureSuccess(SmcNativeMethods.SMCCheckDown(handle, axis, out var stopped), $"Read motion state for axis {axis}");
+                EnsureSuccess(SmcNativeMethods.SMCGetPositionPulses(handle, axis, out var pulsePosition), $"Read pulse counter for axis {axis}");
                 axes.Add(new AxisSnapshot(axis, stopped == 0, pulsePosition));
             }
 
@@ -137,10 +137,10 @@ public sealed class Smc6480Controller : IMotionController
 
             var handle = RequireHandle();
             ConfigureContinuousAxis(handle, settings.Axis);
-            EnsureSuccess(SmcNativeMethods.SMCSetUnitPulses(handle, settings.Axis, settings.UnitPulses), "设置脉冲当量");
-            EnsureSuccess(SmcNativeMethods.SMCSetLocateSpeed(handle, settings.Axis, settings.Speed), "设置定位速度");
-            EnsureSuccess(SmcNativeMethods.SMCSetLocateAcceleration(handle, settings.Axis, settings.Acceleration), "设置加速度");
-            EnsureSuccess(SmcNativeMethods.SMCSetLocateDeceleration(handle, settings.Axis, settings.Deceleration), "设置减速度");
+            EnsureSuccess(SmcNativeMethods.SMCSetUnitPulses(handle, settings.Axis, settings.UnitPulses), "Set pulse equivalent");
+            EnsureSuccess(SmcNativeMethods.SMCSetLocateSpeed(handle, settings.Axis, settings.Speed), "Set positioning speed");
+            EnsureSuccess(SmcNativeMethods.SMCSetLocateAcceleration(handle, settings.Axis, settings.Acceleration), "Set acceleration");
+            EnsureSuccess(SmcNativeMethods.SMCSetLocateDeceleration(handle, settings.Axis, settings.Deceleration), "Set deceleration");
         }, cancellationToken);
 
     public Task StartAxisAsync(byte axis, bool positiveDirection, CancellationToken cancellationToken = default) =>
@@ -149,7 +149,7 @@ public sealed class Smc6480Controller : IMotionController
             ValidateAxis(axis);
             EnsureSuccess(
                 SmcNativeMethods.SMCVMove(RequireHandle(), axis, positiveDirection ? (byte)1 : (byte)0),
-                $"启动{axis}轴{(positiveDirection ? "正转" : "反转")}");
+                $"Start axis {axis} {(positiveDirection ? "forward" : "reverse")}");
         }, cancellationToken);
 
     public Task MovePulsesAsync(byte axis, int pulses, CancellationToken cancellationToken = default) =>
@@ -158,13 +158,13 @@ public sealed class Smc6480Controller : IMotionController
             ValidateAxis(axis);
             if (pulses == 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(pulses), "脉冲数不能为0。请至少输入1个脉冲。");
+                throw new ArgumentOutOfRangeException(nameof(pulses), "Pulse count cannot be zero. Enter at least one pulse.");
             }
 
             // bIfAbs=0 表示相对运动，避免依赖控制器中的位置计数。
             EnsureSuccess(
                 SmcNativeMethods.SMCPMovePluses(RequireHandle(), axis, pulses, ifAbsolute: 0),
-                $"{axis}轴相对脉冲运动{pulses}");
+                $"Axis {axis} relative movement: {pulses} pulses");
         }, cancellationToken);
 
     public Task StopAxisAsync(byte axis, bool immediate, CancellationToken cancellationToken = default) =>
@@ -175,25 +175,25 @@ public sealed class Smc6480Controller : IMotionController
             var result = immediate
                 ? SmcNativeMethods.SMCImdStop(handle, axis)
                 : SmcNativeMethods.SMCDecelStop(handle, axis);
-            EnsureSuccess(result, immediate ? "立即停止轴" : "减速停止轴");
+            EnsureSuccess(result, immediate ? "Immediate axis stop" : "Decelerated axis stop");
         }, cancellationToken);
 
     public Task EmergencyStopAsync(CancellationToken cancellationToken = default) =>
         ExecuteExclusiveAsync(() =>
-            EnsureSuccess(SmcNativeMethods.SMCEmgStop(RequireHandle()), "软件急停"), cancellationToken);
+            EnsureSuccess(SmcNativeMethods.SMCEmgStop(RequireHandle()), "Software emergency stop"), cancellationToken);
 
     public Task WriteOutputAsync(ushort outputNumber, bool active, CancellationToken cancellationToken = default) =>
         ExecuteExclusiveAsync(() =>
         {
             if (outputNumber is < 1 or > 24)
             {
-                throw new ArgumentOutOfRangeException(nameof(outputNumber), "输出编号必须在1到24之间。");
+                throw new ArgumentOutOfRangeException(nameof(outputNumber), "Output number must be between 1 and 24.");
             }
 
             // 厂商定义：0为有效，1为无效。
             EnsureSuccess(
                 SmcNativeMethods.SMCWriteOutBit(RequireHandle(), outputNumber, active ? (byte)0 : (byte)1),
-                $"写输出{outputNumber}");
+                $"Write output {outputNumber}");
         }, cancellationToken);
 
     public Task RunProgramFromRamAsync(string localFilePath, CancellationToken cancellationToken = default) =>
@@ -201,7 +201,7 @@ public sealed class Smc6480Controller : IMotionController
         {
             if (!File.Exists(localFilePath))
             {
-                throw new FileNotFoundException("没有找到待运行的程序文件。", localFilePath);
+                throw new FileNotFoundException("Program file not found.", localFilePath);
             }
 
             // 老DLL使用ANSI路径。先复制到纯ASCII临时路径，避免中文路径导致无法打开文件。
@@ -212,20 +212,20 @@ public sealed class Smc6480Controller : IMotionController
 
             EnsureSuccess(
                 SmcNativeMethods.SMCDownProgramToRamAndRun(RequireHandle(), stagedFile),
-                "下载到RAM并运行程序");
+                "Download to RAM and run program");
         }, cancellationToken);
 
     public Task PauseProgramAsync(CancellationToken cancellationToken = default) =>
         ExecuteExclusiveAsync(() =>
-            EnsureSuccess(SmcNativeMethods.SMCPause(RequireHandle()), "暂停程序"), cancellationToken);
+            EnsureSuccess(SmcNativeMethods.SMCPause(RequireHandle()), "Pause program"), cancellationToken);
 
     public Task ContinueProgramAsync(CancellationToken cancellationToken = default) =>
         ExecuteExclusiveAsync(() =>
-            EnsureSuccess(SmcNativeMethods.SMCContinueRun(RequireHandle()), "继续程序"), cancellationToken);
+            EnsureSuccess(SmcNativeMethods.SMCContinueRun(RequireHandle()), "Resume program"), cancellationToken);
 
     public Task StopProgramAsync(CancellationToken cancellationToken = default) =>
         ExecuteExclusiveAsync(() =>
-            EnsureSuccess(SmcNativeMethods.SMCStop(RequireHandle()), "停止程序"), cancellationToken);
+            EnsureSuccess(SmcNativeMethods.SMCStop(RequireHandle()), "Stop program"), cancellationToken);
 
     public async ValueTask DisposeAsync()
     {
@@ -250,14 +250,14 @@ public sealed class Smc6480Controller : IMotionController
         ObjectDisposedException.ThrowIf(_disposed, this);
         return _handle != IntPtr.Zero
             ? _handle
-            : throw new InvalidOperationException("控制器尚未连接。");
+            : throw new InvalidOperationException("Controller is not connected.");
     }
 
     private void ValidateAxis(byte axis)
     {
         if (axis >= WorkingAxisCount || axis >= _axisCount)
         {
-            throw new ArgumentOutOfRangeException(nameof(axis), "软件只开放0到2轴。");
+            throw new ArgumentOutOfRangeException(nameof(axis), "Only axes 0 through 2 are available.");
         }
     }
 
@@ -266,7 +266,7 @@ public sealed class Smc6480Controller : IMotionController
         if (settings.UnitPulses == 0 || settings.Speed == 0 ||
             settings.Acceleration == 0 || settings.Deceleration == 0)
         {
-            throw new ArgumentException("脉冲当量、速度、加速度和减速度必须大于0。", nameof(settings));
+            throw new ArgumentException("Pulse equivalent, speed, acceleration, and deceleration must be greater than zero.", nameof(settings));
         }
 
     }
@@ -276,8 +276,8 @@ public sealed class Smc6480Controller : IMotionController
     private static void ConfigureContinuousAxis(IntPtr handle, byte axis)
     {
         var hardwareAxis = axis + 1;
-        SetControllerParameter(handle, $"PulseSet{hardwareAxis}", "0", "设置脉冲加方向模式");
-        SetControllerParameter(handle, $"IfSoftLimit{hardwareAxis}", "0", "关闭连续旋转轴软件限位");
+        SetControllerParameter(handle, $"PulseSet{hardwareAxis}", "0", "Set pulse/direction mode");
+        SetControllerParameter(handle, $"IfSoftLimit{hardwareAxis}", "0", "Disable software travel limits for continuous rotation");
     }
 
     private static void SetControllerParameter(IntPtr handle, string name, string value, string operation)

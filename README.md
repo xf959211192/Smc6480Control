@@ -1,84 +1,17 @@
-# SMC6480 Control / 雷赛 SMC6480 编织机控制软件
+# SMC6480 Control — English Edition
 
-[中文说明](#中文说明) · [English](#english)
+[Chinese edition / 中文版](https://github.com/xf959211192/Smc6480Control/tree/main) · [Downloads](https://github.com/xf959211192/Smc6480Control/releases)
 
-**Version snapshot / 版本快照:** 2026-09-16 (precision RPM)
+## Quick start (Windows)
 
-# 中文说明
+1. Download the English Windows x86 ZIP from Releases and extract the **entire** archive into a folder.
+2. Run `Smc6480Control.exe`. The self-contained package includes .NET and starts in Simulation mode; no vendor DLL is needed for simulation.
+3. Hardware mode requires the matching 32-bit `smc6x.dll` from the controller's authorized SDK. Copy it next to `Smc6480Control.exe`, then select Hardware. Do not use an unknown or mismatched DLL.
+4. For SDK assistance, see [Leadshine technical support](https://www.leadshine.com/support.html). This project does not redistribute the proprietary DLL. Hardware testing must be performed by qualified operators at the machine.
 
-这是一个面向 Windows 的 C# WinForms 控制程序。上位机通过以太网连接控制器，
-控制器向驱动器输出 PUL/DIR 脉冲与方向信号。
+The English edition keeps settings in a separate local profile from the Chinese edition.
 
-## 已实现功能
-
-- 仿真模式和控制器真机模式。
-- 以太网连接、控制器身份和运行状态读取。
-- 三个工作轴固定为：0轴“包缠轴”、1轴“送砂轴”、2轴“卷砂轴”；软件不显示、不操作3轴。
-- 每个工作轴可直接输入理论转速（RPM，4位小数），互斥选择正转或反转，再点击该轴“启动”；启动后持续运行，直到点击停止。
-- “全部启动”按三个轴各自选择的方向和速度启动三轴；软件先配置全部参数，再连续发送三个启动命令。
-- 每个轴都有“参与全部启动”开关；未勾选的轴不会响应“全部启动”，但仍可单独启动。
-- “全部停止”会取消定时调试，并向0～2轴逐一发送减速停止命令；单轴失败不会阻止其余轴停止。
-- 每轴速度、正反转方向和参与全部启动状态在修改时自动保存，下次启动自动恢复。
-- 默认按25,000脉冲/圈换算；调试页可为各轴修改每圈脉冲数。控制器脉冲当量固定为1，速度值直接表示脉冲/秒。
-- 25,000脉冲/圈时理论速度设置分辨率为0.0024 RPM；显示精度不等同于无编码器反馈的机械精度。
-- 三个工作轴均按无限连续旋转轴处理：启动前强制使用PUL/DIR模式并关闭软件限位。
-- 调试页只读显示所选轴的控制器脉冲计数器；该数值不参与运动判断、定位或限位。
-- 调试页根据控制器报告的轴数列出0～2号可用工作轴。
-- 调试页支持输入正整数脉冲进行正向或反向相对运动，并提供正向/反向1脉冲按钮。
-- 调试页支持设置速度、加速度、减速度和运行秒数，执行正转或反转定时运行。
-- 界面仅保留轴控制、调试和运行日志，不再提供I/O控制、程序运行和安全说明页面。
-- 本地配置和运行日志。
-
-## 安全设计
-
-- 软件每次启动默认沿用用户保存的模式；首次安装默认是仿真模式。
-- 真机连接不会自动运动，也不会自动写输出。
-- 真机运动默认允许，不再设置额外的运动解锁开关；连接前仍需人工确认。
-- 调试页只提供按脉冲的相对运动，不提供绝对运动、回原点、位置清零或位置判断入口。
-- 启动轴时应用该轴保存的速度和连续旋转参数；参数只应用到当前控制器，不烧录 FLASH。
-- 不包含恢复出厂、烧录参数、修改IP、更新固件或删除程序功能。
-- 软件急停不能代替硬接线急停和驱动器使能回路。
-
-## 首次使用
-
-1. 先使用控制器配套工具备份原程序和参数。
-2. 保持驱动器禁止使能或让机构脱离负载，确认硬件急停可用。
-3. 运行软件，保持“仿真模式”，完成界面和动作逻辑测试。
-4. 切换到“真机模式”，填写控制器当前实际IP；不要假定默认IP。
-5. 核对急停、伺服报警和PUL/DIR接线。
-6. 先用调试页的1脉冲或低脉冲数单轴移动，现场确认转向，再逐步增加脉冲或速度。
-7. 可逐步测量电机转动360度所需的实际脉冲数。
-8. 异常时立即使用硬件急停；软件停止按钮只作为正常停机辅助。
-
-## 开发与构建
-
-需要 Windows、.NET SDK 9.0.306（参见 `global.json`）或兼容的 Visual Studio，以及用于运行应用的 .NET 8 x86 Desktop Runtime。
-
-```powershell
-dotnet build "Smc6480Control.slnx" -c Release
-dotnet run --project "tests/Smc6480.SelfTests/Smc6480.SelfTests.csproj" -c Release
-```
-
-主程序固定编译为 x86。仿真模式无需厂商 DLL。真机模式需要从雷赛的正规渠道取得兼容控制器固件的 32 位 `smc6x.dll`，放到仓库根目录 `vendor/smc6x.dll`（构建时自动复制），或放到 EXE 同目录。此仓库不包含厂商 SDK 或 DLL；也不包含本地配置、日志或旧构建产物。
-
-程序入口：
-
-```text
-src/Smc6480.App/bin/Release/net8.0-windows/Smc6480Control.exe
-```
-
-## 当前验证边界
-
-- 仿真自动化自检覆盖连接身份、三轴正反转、停止、按脉冲移动、最小1脉冲、非法参数、软件急停、停用轴保护和名称映射。
-- 已静态核对厂商手册中的函数原型和DLL导出，并确认DLL采用 StdCall。
-- 当前软件只轮询三个工作轴的运行状态和脉冲计数器，不读取原点、软限位或到位信号。
-- 用户现场测试确认0轴、1轴和2轴均正常工作；当前未使用的3轴已从软件界面和控制流程中移除。
-- 当前资料包来源并非已确认的官方SDK，且缺少头文件和厂商示例；真机测试前建议继续寻找完整官方SDK进行交叉核对。
-
-
-## English
-
-### Overview
+## Overview and features
 
 SMC6480 Control is a Windows C# WinForms application for a three-axis textile braiding machine. It communicates with the Leadshine SMC6480 controller over Ethernet; the controller sends pulse/direction (PUL/DIR) signals to the motor drives.
 
@@ -112,7 +45,7 @@ dotnet run --project "tests/Smc6480.SelfTests/Smc6480.SelfTests.csproj" -c Relea
 
 Application entry point: `src/Smc6480.App/bin/Release/net8.0-windows/Smc6480Control.exe`.
 
-The application targets x86 to match the controller's 32-bit native library. Simulation does not require the vendor library. For hardware use, obtain a compatible 32-bit `smc6x.dll` from Leadshine through an authorized channel. Place it in `vendor/smc6x.dll` before building, or beside the executable. The DLL and vendor SDK are deliberately excluded from this repository. Local settings, logs and old build outputs are excluded too.
+The published ZIP is self-contained; when developing from source, use the SDK above. The application targets x86 to match the controller's 32-bit native library. Simulation does not require the vendor library. For hardware use, obtain a compatible 32-bit `smc6x.dll` from Leadshine through an authorized channel. Place it in `vendor/smc6x.dll` before building, or beside the executable. The DLL and vendor SDK are deliberately excluded from this repository. Local settings, logs and old build outputs are excluded too.
 
 ### Hardware safety and limitations
 
@@ -125,3 +58,11 @@ The original local README reports that axes 0–2 were tested on the machine. Th
 ### Licensing and third-party components
 
 This repository publishes project source code; no open-source license has been selected by the owner. Third-party hardware libraries, documentation and trademarks remain subject to their respective rights and terms. Obtain hardware dependencies from their authorized provider.
+
+## Build a self-contained Windows x86 package
+
+```powershell
+dotnet publish src/Smc6480.App/Smc6480.App.csproj -c Release -r win-x86 --self-contained true -o publish/english-win-x86
+```
+
+Keep all published files together; the executable alone is not the ZIP package. This build deliberately excludes `smc6x.dll` unless an authorized local copy is supplied. Do not upload the vendor DLL without redistribution permission.
