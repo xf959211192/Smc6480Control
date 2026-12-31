@@ -511,11 +511,11 @@ public sealed class MainForm : Form
         }
 
         var simulation = _modeBox.SelectedIndex == 0;
-        // The public package deliberately excludes the vendor's proprietary library.
+        // Check the vendor library before initiating a hardware connection.
         if (!simulation && !File.Exists(Path.Combine(AppContext.BaseDirectory, "smc6x.dll")))
         {
             MessageBox.Show(this,
-                "Hardware mode requires the matching 32-bit smc6x.dll from Leadshine. Place it next to Smc6480Control.exe, then try again. Simulation works without this library.",
+                "Hardware mode requires the included 32-bit smc6x.dll beside Smc6480Control.exe. Restore it from the full release ZIP or authorized Leadshine SDK, then try again. Simulation works without this library.",
                 "Hardware library missing", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }

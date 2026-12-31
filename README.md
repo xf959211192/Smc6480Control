@@ -6,8 +6,8 @@
 
 1. Download the English Windows x86 ZIP from Releases and extract the **entire** archive into a folder.
 2. Run `Smc6480Control.exe`. The self-contained package includes .NET and starts in Simulation mode; no vendor DLL is needed for simulation.
-3. Hardware mode requires the matching 32-bit `smc6x.dll` from the controller's authorized SDK. Copy it next to `Smc6480Control.exe`, then select Hardware. Do not use an unknown or mismatched DLL.
-4. For SDK assistance, see [Leadshine technical support](https://www.leadshine.com/support.html). This project does not redistribute the proprietary DLL. Hardware testing must be performed by qualified operators at the machine.
+3. The full release ZIP contains the matching original 32-bit `smc6x.dll` next to the executable. Verify controller/firmware compatibility before selecting Hardware mode.
+4. For SDK assistance, see [Leadshine technical support](https://www.leadshine.com/support.html). The original vendor DLL is included unchanged with the repository owner's confirmation of redistribution rights; see [vendor notice](vendor/NOTICE.md). Hardware testing must be performed by qualified operators at the machine.
 
 The English edition keeps settings in a separate local profile from the Chinese edition.
 
@@ -45,7 +45,7 @@ dotnet run --project "tests/Smc6480.SelfTests/Smc6480.SelfTests.csproj" -c Relea
 
 Application entry point: `src/Smc6480.App/bin/Release/net8.0-windows/Smc6480Control.exe`.
 
-The published ZIP is self-contained; when developing from source, use the SDK above. The application targets x86 to match the controller's 32-bit native library. Simulation does not require the vendor library. For hardware use, obtain a compatible 32-bit `smc6x.dll` from Leadshine through an authorized channel. Place it in `vendor/smc6x.dll` before building, or beside the executable. The DLL and vendor SDK are deliberately excluded from this repository. Local settings, logs and old build outputs are excluded too.
+The published ZIP is self-contained; when developing from source, use the SDK above. The application targets x86 to match the controller's 32-bit native library. Simulation does not require the vendor library. For hardware use, obtain a compatible 32-bit `smc6x.dll` from Leadshine through an authorized channel. Place it in `vendor/smc6x.dll` before building, or beside the executable. The original DLL is included in `vendor/smc6x.dll`; other vendor SDK files are excluded. See [vendor notice](vendor/NOTICE.md). Local settings, logs and old build outputs are excluded too.
 
 ### Hardware safety and limitations
 
@@ -65,4 +65,4 @@ This repository publishes project source code; no open-source license has been s
 dotnet publish src/Smc6480.App/Smc6480.App.csproj -c Release -r win-x86 --self-contained true -o publish/english-win-x86
 ```
 
-Keep all published files together; the executable alone is not the ZIP package. This build deliberately excludes `smc6x.dll` unless an authorized local copy is supplied. Do not upload the vendor DLL without redistribution permission.
+Keep all published files together; the executable alone is not the ZIP package. The bundled original vendor DLL is copied automatically into the publish directory; its copyright and file checksum are documented in `vendor/NOTICE.md`.
